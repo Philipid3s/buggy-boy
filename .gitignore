@@ -1,0 +1,13 @@
+# ROM d'origine : fichier sous droits, jamais versionné ni publié
+rom-atari-st/
+
+# Godot
+game/.godot/
+game/export/
+*.import.tmp
+
+# Divers
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
