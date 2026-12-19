@@ -173,7 +173,7 @@ Mesures du pilote automatique (19/12/2026) : 190 km/h atteints en 7 s, **6,0 tra
 ## 7. Pistes pour la suite
 
 1. Lancer l'image dans **Hatari** pour chronométrer les legs, mesurer la vitesse max et confirmer la nature des objets (drapeaux, portes, rampes).
-2. ~~Écrire le game design du jeu original~~ : fait, voir [docs/game-design.md](docs/game-design.md) (nom de travail **DUSTKICK**).
+2. ~~Écrire le game design du jeu original~~ : fait, voir [docs/game-design.md](docs/game-design.md) (nom validé : **DUSTKICK**).
 3. ~~Initialiser le projet Godot 4~~ : prototype jouable en place (§ 6).
 4. Faire jouer des testeurs et régler le ressenti : rapport court/long, force des virages, punition des chocs.
 5. Ajouter la musique, les autres îles et un écran titre.

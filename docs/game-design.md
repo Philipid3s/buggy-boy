@@ -2,7 +2,7 @@
 
 > Jeu de course tout-terrain arcade, **original**, qui reprend l'énergie et les mécaniques de genre de *Buggy Boy* (course contre la montre, objets à ramasser, sauts, conduite sur deux roues), avec son propre nom, son univers, ses circuits, ses graphismes et sa musique. Aucun asset du jeu d'origine n'est réutilisé. Les chiffres de rythme viennent de l'analyse statistique de la ROM (voir [description.md](../description.md), § 4.5).
 
-*Nom de travail, à valider (vérifier aussi les marques déposées avant publication).*
+*Nom validé le 19/12/2026. Reste à vérifier qu'il est libre (marques déposées, autres jeux, nom de domaine, Steam) avant toute publication.*
 
 ---
 
@@ -220,7 +220,7 @@ On reprend le **principe** observé dans l'analyse (une file de tranches sur une
 
 ## 15. Questions ouvertes
 
-- Nom définitif (vérifier qu'il est libre) et identité visuelle.
+- Nom **DUSTKICK** validé : vérifier qu'il est libre avant publication. Identité visuelle (logo, typographie) à définir.
 - Valeurs fines du chrono et de la vitesse : à caler après avoir mesuré le rythme dans l'émulateur Hatari et après des tests.
 - Mode deux joueurs en écran partagé ou course de fantômes en ligne : on garde l'un, l'autre, ou les deux ?
 - Modèle économique : jeu premium à petit prix, ou gratuit sur le web avec une version Steam complète ?
