@@ -539,6 +539,8 @@ func _checkpoints() -> void:
 func _end_run(finished: bool) -> void:
 	state = State.ENDED
 	t_state = 0.0
+	crash_t = 0.0
+	crash_spin = 0.0
 	sfx.engine_on = false
 	var lines := []
 	if finished:
