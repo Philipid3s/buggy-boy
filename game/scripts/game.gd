@@ -2,17 +2,18 @@ extends Node3D
 ## DUSTKICK — boucle de course : contrôle du buggy dans l'espace de la piste (s, x, y),
 ## collisions par tranche, chrono, checkpoints, score et relance instantanée.
 
-enum State { COUNTDOWN, RACING, ENDED }
+enum State { TITLE, COUNTDOWN, RACING, ENDED }
 
 var track: TrackData
 var builder: TrackBuilder
 var buggy: BuggyVisual
 var cam: Camera3D
 var hud: Hud
+var title: TitleScreen
 var sfx: Sfx
 var leg_ends := PackedInt32Array()
 
-var state := State.COUNTDOWN
+var state := State.TITLE
 var paused := false
 var t_state := 0.0
 
@@ -47,6 +48,11 @@ var autopilot := false   # F4 : pilote de test pour mesurer le rythme (pas une f
 var crashes := 0
 var _last_log := -1
 
+# Passage en douceur de la caméra de l'écran titre à la caméra de course.
+var _cam_blend := 1.0
+var _title_eye := Vector3.ZERO
+var _title_look := Vector3.ZERO
+
 # Mesure de l'énergie (F3).
 var _crossed: Array[float] = []
 var _last_slice := -1
@@ -69,49 +75,60 @@ func _ready() -> void:
 	cam.current = true
 	hud = Hud.new()
 	add_child(hud)
+	title = TitleScreen.new()
+	add_child(title)
 	sfx = Sfx.new()
 	add_child(sfx)
 	best = _load_best()
-	reset_run()
+	reset_run(true)
 
 
 # --- Mise en place ----------------------------------------------------------
 
 func _setup_world() -> void:
+	# Lumière chaude mais contenue : exposition plus basse, ambiance moins forte et soleil
+	# plus rasant, pour que les volumes et les ombres donnent du relief au lieu de tout blanchir.
 	var env := Environment.new()
 	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.15, 0.45, 0.95)
-	sky_mat.sky_horizon_color = Color(0.7, 0.88, 1.0)
-	sky_mat.ground_horizon_color = Color(0.9, 0.82, 0.62)
-	sky_mat.ground_bottom_color = Color(0.85, 0.75, 0.55)
-	sky_mat.sun_angle_max = 20.0
+	sky_mat.sky_top_color = Color(0.09, 0.3, 0.78)
+	sky_mat.sky_horizon_color = Color(0.47, 0.68, 0.92)
+	sky_mat.ground_horizon_color = Color(0.72, 0.62, 0.45)
+	sky_mat.ground_bottom_color = Color(0.5, 0.42, 0.3)
+	sky_mat.sun_angle_max = 12.0
+	sky_mat.energy_multiplier = 0.9
 	sky.sky_material = sky_mat
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.55
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 0.95
+	env.ambient_light_energy = 0.38
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 0.82
+	env.tonemap_white = 6.0
+	env.ssao_enabled = true
+	env.ssao_radius = 1.2
+	env.ssao_intensity = 1.6
+	env.ssao_power = 1.4
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_light_color = Color(0.75, 0.88, 1.0)
-	env.fog_depth_begin = 180.0
+	env.fog_light_color = Color(0.6, 0.76, 0.93)
+	env.fog_depth_begin = 160.0
 	env.fog_depth_end = 380.0
 	env.glow_enabled = true
-	env.glow_intensity = 0.35
-	env.glow_hdr_threshold = 1.2
+	env.glow_intensity = 0.3
+	env.glow_hdr_threshold = 1.4
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.25
-	env.adjustment_contrast = 1.08
+	env.adjustment_saturation = 1.18
+	env.adjustment_contrast = 1.1
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-50, 30, 0)
-	sun.light_energy = 1.25
-	sun.light_color = Color(1.0, 0.95, 0.85)
+	sun.rotation_degrees = Vector3(-38, 35, 0)
+	sun.light_energy = 1.15
+	sun.light_color = Color(1.0, 0.93, 0.8)
 	sun.shadow_enabled = true
+	sun.shadow_blur = 0.6
 	sun.directional_shadow_max_distance = 90.0
 	add_child(sun)
 	# Sol de sable qui suit la caméra.
@@ -120,7 +137,7 @@ func _setup_world() -> void:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(1600, 1600)
 	ground.mesh = pm
-	ground.material_override = Props.mat(Color(0.9, 0.8, 0.57))
+	ground.material_override = Props.mat(Color(0.82, 0.69, 0.47))
 	ground.position.y = -0.05
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ground)
@@ -135,6 +152,7 @@ func _setup_input() -> void:
 	_action("confirm", [KEY_ENTER, KEY_KP_ENTER], [JOY_BUTTON_A, JOY_BUTTON_START], [])
 	_action("restart", [KEY_R], [JOY_BUTTON_BACK], [])
 	_action("pause", [KEY_ESCAPE, KEY_P], [JOY_BUTTON_START], [])
+	_action("to_title", [KEY_T], [], [])
 	_action("debug", [KEY_F3], [], [])
 	_action("autopilot", [KEY_F4], [], [])
 
@@ -159,7 +177,8 @@ func _action(name: String, keys: Array, buttons: Array, axes: Array) -> void:
 
 # --- Cycle de course --------------------------------------------------------
 
-func reset_run() -> void:
+## Remet la course à zéro, puis lance le compte à rebours ou, avec `to_title`, l'écran titre.
+func reset_run(to_title := false) -> void:
 	s = 2.0 * Cfg.SLICE_LEN
 	x = 0.0
 	y = 0.0
@@ -185,26 +204,45 @@ func reset_run() -> void:
 	crashes = 0
 	builder.reset()
 	builder.update_window(int(s / Cfg.SLICE_LEN))
-	state = State.COUNTDOWN
 	t_state = 0.0
 	hud.clear_center()
+	if to_title:
+		state = State.TITLE
+		hud.visible = false
+		title.show_screen(best)
+		return
+	if state == State.TITLE:
+		_cam_blend = 0.0
+	state = State.COUNTDOWN
+	hud.visible = true
+	title.hide_screen()
 	hud.flash("3", Color(1, 0.9, 0.2), 0.3)
 	sfx.play("beep")
 	_update_hud()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if state == State.TITLE:
+		if t_state > 0.3 and (event.is_action_pressed("confirm") or event.is_action_pressed("restart")):
+			reset_run()
+		return
 	if event.is_action_pressed("restart"):
 		reset_run()
 		return
-	if state == State.ENDED and t_state > 0.4 and event.is_action_pressed("confirm"):
-		reset_run()
+	if state == State.ENDED and t_state > 0.4:
+		if event.is_action_pressed("confirm"):
+			reset_run()
+		elif event.is_action_pressed("pause"):
+			reset_run(true)
+		return
+	if paused and event.is_action_pressed("to_title"):
+		reset_run(true)
 		return
 	if state != State.ENDED and event.is_action_pressed("pause"):
 		paused = not paused
 		if paused:
 			hud.flash("PAUSE", Color(1, 1, 1), 0.0)
-			hud.set_sub("Échap : reprendre   ·   R : recommencer")
+			hud.set_sub("Échap : reprendre   ·   R : recommencer   ·   T : écran titre")
 		else:
 			hud.clear_center()
 
@@ -221,6 +259,8 @@ func _physics_process(delta: float) -> void:
 		return
 	t_state += delta
 	match state:
+		State.TITLE:
+			pass
 		State.COUNTDOWN:
 			_countdown()
 		State.RACING:
@@ -560,7 +600,7 @@ func _end_run(finished: bool) -> void:
 	lines.append("SCORE  %d%s" % [score, "   NOUVEAU RECORD !" if record else ""])
 	lines.append("Record  %d" % best)
 	lines.append("")
-	lines.append("Entrée / A : rejouer")
+	lines.append("Entrée / A : rejouer     Échap : écran titre")
 	hud.set_sub("\n".join(lines))
 
 
@@ -622,11 +662,29 @@ func _update_view(delta: float) -> void:
 	var back := lerpf(Cfg.CAM_BACK, Cfg.CAM_BACK - 0.8, speed_k)
 	var eye := builder.to_world(s - back, x * 0.85, Cfg.CAM_HEIGHT + y * 0.5) + jitter + rumble
 	var look := builder.to_world(s + Cfg.CAM_LOOK_AHEAD, x * 0.5, Cfg.CAM_LOOK_HEIGHT + y * 0.25)
+	if state == State.TITLE:
+		# Vitrine : la caméra tourne lentement autour du buggy arrêté sur la ligne de départ,
+		# visée au-dessus de lui pour le laisser sous le logo.
+		var center := builder.to_world(s, x, 0.0)
+		var ang := 2.3 + t_state * 0.22
+		var off := builder.basis_at(s) * Vector3(sin(ang) * 8.0, 2.6 + sin(t_state * 0.5) * 0.3, cos(ang) * 8.0)
+		eye = center + off
+		look = center + Vector3.UP * 1.3
+		cam.fov = 48.0
+		fov = Cfg.CAM_FOV_MIN
+		_title_eye = eye
+		_title_look = look
+	elif _cam_blend < 1.0:
+		_cam_blend = minf(_cam_blend + delta / 1.1, 1.0)
+		var k := smoothstep(0.0, 1.0, _cam_blend)
+		eye = _title_eye.lerp(eye, k)
+		look = _title_look.lerp(look, k)
+		cam.fov = lerpf(48.0, fov, k)
 	cam.look_at_from_position(eye, look, Vector3.UP)
 	var ground: Node3D = get_node("Ground")
 	ground.global_position = Vector3(eye.x, -0.05, eye.z)
 
-	sfx.engine_on = state != State.ENDED
+	sfx.engine_on = state == State.COUNTDOWN or state == State.RACING
 	var vmax := Cfg.VMAX_HIGH if high_gear else Cfg.VMAX_LOW
 	sfx.engine_rpm = clampf(v / vmax, 0.0, 1.0)
 	sfx.engine_load = Input.get_action_strength("accelerate")

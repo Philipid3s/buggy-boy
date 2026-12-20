@@ -7,12 +7,13 @@ static var _mats := {}
 static var _meshes := {}
 
 
-static func mat(c: Color, emission := 0.0) -> StandardMaterial3D:
-	var key := "%s|%s" % [c.to_html(), emission]
+static func mat(c: Color, emission := 0.0, metallic := 0.0, roughness := 0.85) -> StandardMaterial3D:
+	var key := "%s|%s|%s|%s" % [c.to_html(), emission, metallic, roughness]
 	if not _mats.has(key):
 		var m := StandardMaterial3D.new()
 		m.albedo_color = c
-		m.roughness = 0.85
+		m.roughness = roughness
+		m.metallic = metallic
 		if emission > 0.0:
 			m.emission_enabled = true
 			m.emission = c
@@ -61,6 +62,34 @@ static func prism(size: Vector3, ltr := 0.5) -> Mesh:
 		m.size = size
 		m.left_to_right = ltr
 		return m)
+
+
+static func torus(inner: float, outer: float, seg := 16) -> Mesh:
+	return _mesh("tor%s,%s,%s" % [inner, outer, seg], func():
+		var m := TorusMesh.new()
+		m.inner_radius = inner
+		m.outer_radius = outer
+		m.rings = seg
+		m.ring_segments = 8
+		return m)
+
+
+## Tube de rayon `r` tendu de `a` à `b` (arceaux, bras de suspension, antenne).
+static func tube(parent: Node3D, a: Vector3, b: Vector3, r: float, m: Material, seg := 6) -> MeshInstance3D:
+	var d := b - a
+	var length := d.length()
+	var y := d / length
+	var x := y.cross(Vector3.FORWARD)
+	if x.length() < 0.01:
+		x = y.cross(Vector3.RIGHT)
+	x = x.normalized()
+	var z := x.cross(y)
+	var mi := MeshInstance3D.new()
+	mi.mesh = cyl(r, r, 1.0, seg)
+	mi.material_override = m
+	mi.transform = Transform3D(Basis(x, y * length, z), (a + b) * 0.5)
+	parent.add_child(mi)
+	return mi
 
 
 static func part(parent: Node3D, mesh: Mesh, m: Material, pos: Vector3,
@@ -191,9 +220,9 @@ static func build_far(variant: int) -> Node3D:
 			n.add_child(build("palm", "", variant))
 			n.scale = Vector3.ONE * (1.2 + (variant % 3) * 0.25)
 		2, 3:
-			part(n, sphere(9.0, 5.0, 10), mat(Color(0.93, 0.8, 0.55)), Vector3(0, 0, 0), Vector3.ZERO, Vector3(1.6, 1.0, 1.0))
+			part(n, sphere(9.0, 5.0, 10), mat(Color(0.84, 0.71, 0.49)), Vector3(0, 0, 0), Vector3.ZERO, Vector3(1.6, 1.0, 1.0))
 		4:
-			part(n, cyl(0.9, 1.4, 12.0, 10), mat(Color(1, 1, 1)), Vector3(0, 6, 0))
+			part(n, cyl(0.9, 1.4, 12.0, 10), mat(Color(0.9, 0.9, 0.88)), Vector3(0, 6, 0))
 			for k in 3:
 				part(n, cyl(1.0, 1.15, 1.2, 10), mat(Color(0.95, 0.2, 0.2)), Vector3(0, 2 + k * 3.5, 0))
 			part(n, cyl(0.5, 0.8, 1.4, 10), mat(Color(1, 0.95, 0.6), 2.0), Vector3(0, 12.7, 0))

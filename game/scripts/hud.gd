@@ -23,37 +23,28 @@ func _ready() -> void:
 	add_child(root)
 
 	time_label = _label(root, 110, Color(1, 0.9, 0.2), HORIZONTAL_ALIGNMENT_CENTER)
-	time_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	time_label.position = Vector2(-150, 10)
-	time_label.size = Vector2(300, 130)
+	_place(time_label, Control.PRESET_CENTER_TOP, Vector2(-150, 22), Vector2(300, 130))
 
 	var time_caption := _label(root, 26, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER)
 	time_caption.text = "TEMPS"
-	time_caption.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	time_caption.position = Vector2(-150, 0)
-	time_caption.size = Vector2(300, 30)
+	_place(time_caption, Control.PRESET_CENTER_TOP, Vector2(-150, 4), Vector2(300, 30))
 
 	score_label = _label(root, 44, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
-	score_label.position = Vector2(40, 24)
+	_place(score_label, Control.PRESET_TOP_LEFT, Vector2(40, 24), Vector2(400, 120))
 
 	leg_label = _label(root, 44, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_RIGHT)
-	leg_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	leg_label.position = Vector2(-440, 24)
-	leg_label.size = Vector2(400, 60)
+	_place(leg_label, Control.PRESET_TOP_RIGHT, Vector2(-440, 24), Vector2(400, 60))
 
 	speed_label = _label(root, 64, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
-	speed_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	speed_label.position = Vector2(40, -150)
+	_place(speed_label, Control.PRESET_BOTTOM_LEFT, Vector2(40, -150), Vector2(400, 80))
 
 	gear_label = _label(root, 34, Color(0.3, 1, 0.9), HORIZONTAL_ALIGNMENT_LEFT)
-	gear_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	gear_label.position = Vector2(44, -70)
+	_place(gear_label, Control.PRESET_BOTTOM_LEFT, Vector2(44, -70), Vector2(400, 50))
 
 	var dots_box := HBoxContainer.new()
-	dots_box.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	dots_box.position = Vector2(-360, -120)
 	dots_box.add_theme_constant_override("separation", 14)
 	root.add_child(dots_box)
+	_place(dots_box, Control.PRESET_BOTTOM_RIGHT, Vector2(-360, -120), Vector2(320, 52))
 	for c in Cfg.PENNANT_COLORS:
 		var p := Panel.new()
 		p.custom_minimum_size = Vector2(52, 52)
@@ -68,26 +59,28 @@ func _ready() -> void:
 		dots.append(p)
 
 	mult_label = _label(root, 34, Color(1, 0.4, 0.8), HORIZONTAL_ALIGNMENT_RIGHT)
-	mult_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	mult_label.position = Vector2(-400, -60)
-	mult_label.size = Vector2(360, 50)
+	_place(mult_label, Control.PRESET_BOTTOM_RIGHT, Vector2(-400, -60), Vector2(360, 50))
 
 	center_label = _label(root, 150, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER)
-	center_label.set_anchors_preset(Control.PRESET_CENTER)
-	center_label.position = Vector2(-800, -200)
-	center_label.size = Vector2(1600, 200)
+	_place(center_label, Control.PRESET_CENTER, Vector2(-800, -200), Vector2(1600, 200))
 	center_label.pivot_offset = Vector2(800, 100)
 
 	sub_label = _label(root, 40, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER)
-	sub_label.set_anchors_preset(Control.PRESET_CENTER)
-	sub_label.position = Vector2(-800, 10)
-	sub_label.size = Vector2(1600, 400)
+	_place(sub_label, Control.PRESET_CENTER, Vector2(-800, 10), Vector2(1600, 400))
 
 	debug_label = _label(root, 22, Color(0.8, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
-	debug_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	debug_label.position = Vector2(-500, -40)
-	debug_label.size = Vector2(1000, 30)
+	_place(debug_label, Control.PRESET_CENTER_BOTTOM, Vector2(-500, -40), Vector2(1000, 30))
 	debug_label.visible = false
+
+
+## Ancre `c` puis fixe ses marges par rapport à cette ancre. Ne pas passer par `position` :
+## c'est une coordonnée absolue dans le parent, qui annulerait l'ancrage (centre, droite, bas).
+static func _place(c: Control, preset: int, pos: Vector2, size: Vector2) -> void:
+	c.set_anchors_preset(preset)
+	c.offset_left = pos.x
+	c.offset_top = pos.y
+	c.offset_right = pos.x + size.x
+	c.offset_bottom = pos.y + size.y
 
 
 func _label(parent: Control, size: int, color: Color, align: HorizontalAlignment) -> Label:

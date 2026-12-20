@@ -100,11 +100,12 @@ func _build_road() -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var strips := [
 		# [x0, x1, couleur A, couleur B]
-		[-40.0, -10.9, Color(0.93, 0.83, 0.6), Color(0.9, 0.79, 0.56)],
-		[-10.9, -10.4, Color(0.95, 0.25, 0.2), Color(0.97, 0.97, 0.95)],
-		[-10.4, 10.4, Color(0.84, 0.7, 0.47), Color(0.8, 0.66, 0.43)],
-		[10.4, 10.9, Color(0.95, 0.25, 0.2), Color(0.97, 0.97, 0.95)],
-		[10.9, 40.0, Color(0.93, 0.83, 0.6), Color(0.9, 0.79, 0.56)],
+		# Sable clair autour, piste damée plus foncée et plus chaude : on lit la route d'un coup d'œil.
+		[-40.0, -10.9, Color(0.86, 0.74, 0.52), Color(0.83, 0.71, 0.49)],
+		[-10.9, -10.4, Color(0.9, 0.2, 0.16), Color(0.92, 0.91, 0.88)],
+		[-10.4, 10.4, Color(0.72, 0.53, 0.34), Color(0.67, 0.49, 0.31)],
+		[10.4, 10.9, Color(0.9, 0.2, 0.16), Color(0.92, 0.91, 0.88)],
+		[10.9, 40.0, Color(0.86, 0.74, 0.52), Color(0.83, 0.71, 0.49)],
 	]
 	var n := track.slice_count()
 	for i in n:
